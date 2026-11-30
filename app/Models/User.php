@@ -175,6 +175,36 @@ class User extends BaseModel implements AuthenticatableContract, FilamentUser
         return $this->hasMany(Attendance::class);
     }
 
+    public function administrativeLeaves()
+    {
+        return $this->hasMany(AdministrativeLeave::class, 'user_id');
+    }
+
+    public function createdAdministrativeLeaves()
+    {
+        return $this->hasMany(AdministrativeLeave::class, 'created_by');
+    }
+
+    public function absenceAuthorizations()
+    {
+        return $this->hasMany(AbsenceAuthorization::class, 'user_id');
+    }
+
+    public function createdAbsenceAuthorizations()
+    {
+        return $this->hasMany(AbsenceAuthorization::class, 'created_by');
+    }
+
+    public function exitPasses()
+    {
+        return $this->hasMany(ExitPass::class, 'user_id');
+    }
+
+    public function createdExitPasses()
+    {
+        return $this->hasMany(ExitPass::class, 'created_by');
+    }
+
     /**
      * Roles assigned to this user
      */

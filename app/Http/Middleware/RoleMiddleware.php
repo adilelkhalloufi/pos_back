@@ -15,9 +15,17 @@ class RoleMiddleware
      * @param  string  $role
      * @return mixed
      */
-    public function handle($request, Closure $next, $role)
+    public function handle($request, Closure $next, ...$roles)
     {
-        if (! Auth::check() || Auth::user()->role !== $role) {
+        if (! Auth::check()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        if (empty($roles)) {
+            return $next($request);
+        }
+
+        if (! in_array(Auth::user()->role, $roles, true)) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

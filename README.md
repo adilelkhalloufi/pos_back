@@ -7,7 +7,7 @@ A small Laravel backend for a point-of-sale system.
 - REST API for inventory, sales, customers, and invoices
 - Laravel Sanctum auth support
 - CSV import and reporting helpers
-- Attendance API with daily work codes (P, R, FE, CP, M, RCP, FT, AP, A, DC, ...)
+- Attendance API with daily work codes (P, R, FE, CP, M, RCP, FT, AP, A, DC, CA, AA, BS, ...)
 
 ## Attendance endpoints
 
@@ -19,6 +19,29 @@ Authenticated routes:
 - `POST /api/attendance/check-out`
 - `POST /api/attendance/mark-absence`
 - `POST /api/attendance/mark-day` (set one daily code and optional work units)
+
+Management congés/absences (manager/owner only):
+
+Congé administratif:
+- `GET /api/administrative-leaves`
+- `POST /api/administrative-leaves`
+- `GET /api/administrative-leaves/{id}`
+- `PUT /api/administrative-leaves/{id}`
+- `DELETE /api/administrative-leaves/{id}`
+
+Autorisation d'absence:
+- `GET /api/absence-authorizations`
+- `POST /api/absence-authorizations`
+- `GET /api/absence-authorizations/{id}`
+- `PUT /api/absence-authorizations/{id}`
+- `DELETE /api/absence-authorizations/{id}`
+
+Bon de sortie:
+- `GET /api/exit-passes`
+- `POST /api/exit-passes`
+- `GET /api/exit-passes/{id}`
+- `PUT /api/exit-passes/{id}`
+- `DELETE /api/exit-passes/{id}`
 
 ## Frontend guide (what to build)
 
@@ -86,6 +109,9 @@ Use `summary.users[].codes` to fill totals per employee and `summary.totals.code
 - `MP` = Maternité
 - `RCP` = Récupération
 - `DC` = Double shift
+- `CA` = Congé administratif
+- `AA` = Autorisation d'absence
+- `BS` = Bon de sortie
 
 Tip: make this list a frontend constant for dropdowns and table legend.
 

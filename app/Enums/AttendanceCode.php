@@ -17,6 +17,9 @@ enum AttendanceCode: string
     case MATERNITY = 'MP';
     case RECOVERY = 'RCP';
     case DOUBLE_SHIFT = 'DC';
+    case ADMINISTRATIVE_LEAVE = 'CA';
+    case ABSENCE_AUTHORIZATION = 'AA';
+    case EXIT_PASS = 'BS';
 
     public function label(): string
     {
@@ -34,6 +37,9 @@ enum AttendanceCode: string
             self::MATERNITY => 'Maternité',
             self::RECOVERY => 'Récupération',
             self::DOUBLE_SHIFT => 'Double shift',
+            self::ADMINISTRATIVE_LEAVE => 'Congé administratif',
+            self::ABSENCE_AUTHORIZATION => 'Autorisation d\'absence',
+            self::EXIT_PASS => 'Bon de sortie',
         };
     }
 

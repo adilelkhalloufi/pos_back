@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\api\AjustementController;
+use App\Http\Controllers\api\AbsenceAuthorizationController;
+use App\Http\Controllers\api\AdministrativeLeaveController;
 use App\Http\Controllers\api\AlertController;
 use App\Http\Controllers\api\AttendanceController;
 use App\Http\Controllers\api\CategoryController;
 use App\Http\Controllers\api\CustomerController;
 use App\Http\Controllers\api\DashbordController;
 use App\Http\Controllers\api\ExportController;
+use App\Http\Controllers\api\ExitPassController;
 use App\Http\Controllers\api\ImportController;
 use App\Http\Controllers\api\InventaryController;
 use App\Http\Controllers\api\ModePayemntController;
@@ -54,6 +57,13 @@ Route::middleware(['auth:sanctum', EnsureTrialIsValid::class])->group(function (
     Route::post('/attendance/check-out', [AttendanceController::class, 'checkOut']);
     Route::post('/attendance/mark-absence', [AttendanceController::class, 'markAbsence']);
     Route::post('/attendance/mark-day', [AttendanceController::class, 'markDay']);
+
+    Route::middleware('role:manager,owner')->group(function () {
+        Route::apiResource('/administrative-leaves', AdministrativeLeaveController::class)
+            ->parameters(['administrative-leaves' => 'administrative_leave']);
+        Route::apiResource('/absence-authorizations', AbsenceAuthorizationController::class);
+        Route::apiResource('/exit-passes', ExitPassController::class);
+    });
 
     // Plan related routes
     Route::get('/user/plan', [PlanController::class, 'getUserPlan']);
