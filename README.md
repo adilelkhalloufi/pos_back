@@ -91,6 +91,10 @@ Suggested API usage:
   - `GET /api/attendance/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`
 
 Use `summary.users[].codes` to fill totals per employee and `summary.totals.codes` for global totals.
+`summary` also includes approved records from:
+- Congé administratif (`CA`)
+- Autorisation d'absence (`AA`)
+- Bon de sortie (`BS`)
 
 ---
 
