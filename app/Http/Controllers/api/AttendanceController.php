@@ -170,13 +170,32 @@ class AttendanceController extends BaseController
             $query->whereDate('date', '<=', $validated['to']);
         }
 
-        $attendances = $query
-            ->orderBy('date', 'desc')
-            ->get()
-            ->map(fn(Attendance $attendance) => $this->formatAttendance($attendance));
+        $attendanceRecords = $query->orderBy('date', 'desc')->get();
+
+        $attendances = $attendanceRecords
+            ->map(fn(Attendance $attendance) => $this->formatAttendance($attendance))
+            ->values();
+
+        $supplementalRows = $this->buildSupplementalAttendanceRows($validated, $attendanceRecords);
+        $mergedRows = $attendances
+            ->concat($supplementalRows)
+            ->sort(function (array $a, array $b) {
+                $dateComparison = strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? ''));
+                if ($dateComparison !== 0) {
+                    return $dateComparison;
+                }
+
+                $userComparison = ((int) ($a['user_id'] ?? 0)) <=> ((int) ($b['user_id'] ?? 0));
+                if ($userComparison !== 0) {
+                    return $userComparison;
+                }
+
+                return strcmp((string) ($a['attendance_code'] ?? ''), (string) ($b['attendance_code'] ?? ''));
+            })
+            ->values();
 
         return response()->json([
-            'data' => $attendances,
+            'data' => $mergedRows,
         ], 200);
     }
 
@@ -445,5 +464,238 @@ class AttendanceController extends BaseController
                 ROLES::EMPLOYEE->value
             ]);
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    protected function buildSupplementalAttendanceRows(array $filters, $attendanceRecords)
+    {
+        $existingKeys = [];
+
+        foreach ($attendanceRecords as $attendance) {
+            /** @var Attendance $attendance */
+            $date = $attendance->date?->format('Y-m-d');
+            if ($date === null) {
+                continue;
+            }
+
+            $code = $attendance->attendance_code
+                ?? ($attendance->is_present ? AttendanceCode::PRESENT->value : AttendanceCode::UNPAID_ABSENCE->value);
+            $existingKeys[$this->buildAttendanceKey((int) $attendance->user_id, $date, $code)] = true;
+        }
+
+        $rows = collect();
+        $range = $this->resolveAttendanceDateRange($filters);
+
+        $administrativeLeavesQuery = AdministrativeLeave::query()
+            ->with('employee:id,name')
+            ->where('status', 'approved');
+
+        if (! empty($filters['user_id'])) {
+            $administrativeLeavesQuery->where('user_id', $filters['user_id']);
+        }
+
+        if ($range['from'] !== null) {
+            $administrativeLeavesQuery->whereDate('date_to', '>=', $range['from']->toDateString());
+        }
+
+        if ($range['to'] !== null) {
+            $administrativeLeavesQuery->whereDate('date_from', '<=', $range['to']->toDateString());
+        }
+
+        $administrativeLeaves = $administrativeLeavesQuery->get();
+
+        foreach ($administrativeLeaves as $leave) {
+            $start = Carbon::parse($leave->date_from)->startOfDay();
+            $end = Carbon::parse($leave->date_to ?? $leave->date_from)->startOfDay();
+
+            if ($range['from'] !== null && $range['from']->greaterThan($start)) {
+                $start = $range['from']->copy()->startOfDay();
+            }
+
+            if ($range['to'] !== null && $range['to']->lessThan($end)) {
+                $end = $range['to']->copy()->startOfDay();
+            }
+
+            if ($start->greaterThan($end)) {
+                continue;
+            }
+
+            for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
+                $date = $day->toDateString();
+                $key = $this->buildAttendanceKey((int) $leave->user_id, $date, AttendanceCode::ADMINISTRATIVE_LEAVE->value);
+                if (isset($existingKeys[$key])) {
+                    continue;
+                }
+
+                $rows->push($this->formatSupplementalAttendance(
+                    (int) $leave->user_id,
+                    $date,
+                    AttendanceCode::ADMINISTRATIVE_LEAVE->value,
+                    $leave->employee,
+                    $this->buildSupplementalNote($leave->reason, $leave->note),
+                    'administrative_leave',
+                    (int) $leave->id
+                ));
+                $existingKeys[$key] = true;
+            }
+        }
+
+        $absenceAuthorizationsQuery = AbsenceAuthorization::query()
+            ->with('employee:id,name')
+            ->where('status', 'approved');
+
+        if (! empty($filters['user_id'])) {
+            $absenceAuthorizationsQuery->where('user_id', $filters['user_id']);
+        }
+
+        if ($range['from'] !== null) {
+            $absenceAuthorizationsQuery->whereDate('date', '>=', $range['from']->toDateString());
+        }
+
+        if ($range['to'] !== null) {
+            $absenceAuthorizationsQuery->whereDate('date', '<=', $range['to']->toDateString());
+        }
+
+        $absenceAuthorizations = $absenceAuthorizationsQuery->get();
+
+        foreach ($absenceAuthorizations as $authorization) {
+            $date = $authorization->date?->toDateString();
+            if ($date === null) {
+                continue;
+            }
+
+            $key = $this->buildAttendanceKey((int) $authorization->user_id, $date, AttendanceCode::ABSENCE_AUTHORIZATION->value);
+            if (isset($existingKeys[$key])) {
+                continue;
+            }
+
+            $rows->push($this->formatSupplementalAttendance(
+                (int) $authorization->user_id,
+                $date,
+                AttendanceCode::ABSENCE_AUTHORIZATION->value,
+                $authorization->employee,
+                $this->buildSupplementalNote($authorization->reason, $authorization->note),
+                'absence_authorization',
+                (int) $authorization->id
+            ));
+            $existingKeys[$key] = true;
+        }
+
+        $exitPassesQuery = ExitPass::query()
+            ->with('employee:id,name')
+            ->where('status', 'approved');
+
+        if (! empty($filters['user_id'])) {
+            $exitPassesQuery->where('user_id', $filters['user_id']);
+        }
+
+        if ($range['from'] !== null) {
+            $exitPassesQuery->whereDate('date', '>=', $range['from']->toDateString());
+        }
+
+        if ($range['to'] !== null) {
+            $exitPassesQuery->whereDate('date', '<=', $range['to']->toDateString());
+        }
+
+        $exitPasses = $exitPassesQuery->get();
+
+        foreach ($exitPasses as $exitPass) {
+            $date = $exitPass->date?->toDateString();
+            if ($date === null) {
+                continue;
+            }
+
+            $key = $this->buildAttendanceKey((int) $exitPass->user_id, $date, AttendanceCode::EXIT_PASS->value);
+            if (isset($existingKeys[$key])) {
+                continue;
+            }
+
+            $rows->push($this->formatSupplementalAttendance(
+                (int) $exitPass->user_id,
+                $date,
+                AttendanceCode::EXIT_PASS->value,
+                $exitPass->employee,
+                $this->buildSupplementalNote($exitPass->reason, $exitPass->note),
+                'exit_pass',
+                (int) $exitPass->id
+            ));
+            $existingKeys[$key] = true;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{from: ?Carbon, to: ?Carbon}
+     */
+    protected function resolveAttendanceDateRange(array $filters): array
+    {
+        if (! empty($filters['date'])) {
+            $date = Carbon::parse((string) $filters['date'])->startOfDay();
+
+            return ['from' => $date, 'to' => $date->copy()];
+        }
+
+        return [
+            'from' => ! empty($filters['from']) ? Carbon::parse((string) $filters['from'])->startOfDay() : null,
+            'to' => ! empty($filters['to']) ? Carbon::parse((string) $filters['to'])->startOfDay() : null,
+        ];
+    }
+
+    protected function buildAttendanceKey(int $userId, string $date, string $code): string
+    {
+        return implode('|', [$userId, $date, strtoupper($code)]);
+    }
+
+    protected function buildSupplementalNote(?string $reason, ?string $note): ?string
+    {
+        $reason = trim((string) $reason);
+        $note = trim((string) $note);
+
+        if ($reason === '' && $note === '') {
+            return null;
+        }
+
+        if ($reason === '') {
+            return $note;
+        }
+
+        if ($note === '') {
+            return $reason;
+        }
+
+        return $reason.' | '.$note;
+    }
+
+    protected function formatSupplementalAttendance(
+        int $userId,
+        string $date,
+        string $attendanceCode,
+        $employee,
+        ?string $note,
+        string $sourceType,
+        int $sourceId
+    ): array {
+        $attendance = new Attendance([
+            'user_id' => $userId,
+            'date' => $date,
+            'attendance_code' => $attendanceCode,
+            'is_present' => false,
+            'status' => 'absent',
+            'work_units' => 0,
+            'note' => $note,
+        ]);
+        $attendance->setRelation('user', $employee);
+
+        $formatted = $this->formatAttendance($attendance);
+        $formatted['source_type'] = $sourceType;
+        $formatted['source_id'] = $sourceId;
+        $formatted['source_reason'] = $note;
+
+        return $formatted;
     }
 }

@@ -20,6 +20,16 @@ Authenticated routes:
 - `POST /api/attendance/mark-absence`
 - `POST /api/attendance/mark-day` (set one daily code and optional work units)
 
+`GET /api/attendance` also merges approved records from:
+- Congé administratif (`CA`)
+- Autorisation d'absence (`AA`)
+- Bon de sortie (`BS`)
+
+When no attendance row exists yet for those records, the API returns a generated attendance-like line with:
+- `attendance_code` set to `CA` / `AA` / `BS`
+- `note` and `source_reason` filled from the request reason/note
+- `source_type` and `source_id` pointing to the original document
+
 Management congés/absences (manager/owner only):
 
 Congé administratif:
