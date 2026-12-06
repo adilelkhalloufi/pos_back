@@ -27,7 +27,7 @@ class StoreResource extends JsonResource
             Store::COL_LOGO => $this->logo,
             Store::COL_WEBSITE => $this->website,
             Store::COL_ZIP_CODE => $this->zip_code,
-            'city' => new CityResource($this->cites),
+            Store::COL_CITY => $this->city,
             Store::COL_IF => $this->if,
             Store::COL_ICE => $this->ice,
             Store::COL_RC => $this->rc,

@@ -94,6 +94,7 @@ class DatabaseSeeder extends Seeder
         // ProductScenariosSeeder::run();
 
         $this->call(ProductScenariosSeeder::class);
+        $this->call(HospitalityAccountsSeeder::class);
      
 
         

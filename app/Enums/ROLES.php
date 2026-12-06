@@ -13,4 +13,6 @@ enum ROLES: string
     case ACCOUNTANT = 'accountant';
     case SUPER_ADMIN = 'super_admin';
     case EMPLOYEE = 'employee';
+    case CONTROLLER = 'controller';
+    case HR = 'hr';
 }

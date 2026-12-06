@@ -58,7 +58,7 @@ Route::middleware(['auth:sanctum', EnsureTrialIsValid::class])->group(function (
     Route::post('/attendance/mark-absence', [AttendanceController::class, 'markAbsence']);
     Route::post('/attendance/mark-day', [AttendanceController::class, 'markDay']);
 
-    Route::middleware('role:manager,owner')->group(function () {
+    Route::middleware('role:manager,owner,hr')->group(function () {
         Route::apiResource('/administrative-leaves', AdministrativeLeaveController::class)
             ->parameters(['administrative-leaves' => 'administrative_leave']);
         Route::apiResource('/absence-authorizations', AbsenceAuthorizationController::class);
@@ -77,7 +77,7 @@ Route::middleware(['auth:sanctum', EnsureTrialIsValid::class])->group(function (
     Route::resource('/products', ProductController::class);
     Route::get('/products/{id}/purchases', [ProductController::class, 'purchases']);
     Route::get('/products/{id}/stock-movements', [StockController::class, 'productStockMovements']);
-    
+
 
     Route::get('/pos', [StoreProductsController::class, 'index']);
 

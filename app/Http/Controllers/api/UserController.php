@@ -158,7 +158,7 @@ class UserController extends BaseController
             'email' => 'required|string|email|max:255|unique:users',
             'phone' => 'nullable|string|max:255',
             'password' => 'required|string',
-            'role' => 'required|string|in:owner,manager,vendor,viewer,inventory_manager,accountant,employee',
+            'role' => 'required|string|in:owner,manager,vendor,viewer,inventory_manager,accountant,employee,controller,hr',
             'status' => 'nullable|string|in:active,inactive',
             'store_id' => 'nullable|integer|exists:stores,id',
             'can_access_all_stores' => 'nullable|boolean',
@@ -179,7 +179,7 @@ class UserController extends BaseController
             'email' => 'required|string|email|max:255|unique:users',
             'phone' => 'nullable|string|max:255',
             'password' => 'required|string|min:6',
-            'role' => 'nullable|string|in:owner,manager,vendor,viewer,inventory_manager,accountant,employee',
+            'role' => 'nullable|string|in:owner,manager,vendor,viewer,inventory_manager,accountant,employee,controller,hr',
             'store_id' => 'nullable|integer|exists:stores,id',
             'can_access_all_stores' => 'nullable|boolean',
         ]);
