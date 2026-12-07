@@ -19,7 +19,7 @@ class StoreResource extends JsonResource
 
         return [
             Store::COL_ID => $this->id,
-            Store::COL_NAME => $this->name,
+            Store::COL_NAME => $this->name . ' (' . $this->city . ')',
             AUTOCOMPLETE::VALUE->value => $this->id,
             Store::COL_EMAIL => $this->email,
             Store::COL_PHONE => $this->phone,
