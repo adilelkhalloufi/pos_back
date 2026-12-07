@@ -11,7 +11,7 @@ class StoreController
 {
     public function index()
     {
-        $stores = Auth::user()->stores()->with('cites')->get();
+        $stores = Auth::user()->stores()->get();
 
         return response()->json(StoreResource::collection($stores));
     }
