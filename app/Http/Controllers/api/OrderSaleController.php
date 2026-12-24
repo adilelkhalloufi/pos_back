@@ -35,7 +35,7 @@ class OrderSaleController extends BaseController
         $query = $store
             ->sales()
             ->getQuery()
-            ->with(['customer', 'orderItems.product']);
+            ->with(['customer', 'orderItems.product.sellUnit']);
 
         // Exclude cancelled orders by default unless explicitly requested
         if (!$request->has('include_cancelled') || !$request->boolean('include_cancelled')) {
