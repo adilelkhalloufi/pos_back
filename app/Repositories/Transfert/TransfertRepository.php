@@ -22,7 +22,7 @@ class TransfertRepository extends BaseRepository
     public function getByStore(int $storeId, ?string $type = null)
     {
         $query = $this->getQueryBuilder()
-            ->with(['store', 'sourceStore', 'targetStore', 'items.product', 'createdBy', 'receivedBy'])
+            ->with(['store', 'sourceStore', 'targetStore', 'createdBy', 'receivedBy'])
             ->orderBy('id', 'desc');
 
         if ($type === 'source') {
